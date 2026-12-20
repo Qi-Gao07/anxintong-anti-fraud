@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>安心通 · 老人防骗速查（MVP）</title>
+<style>
+:root{
+  --bg:#f5f1e8; --card:#fffdf8; --ink:#1b2b3a; --muted:#6b7682;
+  --navy:#16324a; --orange:#d9822b; --line:#d9cfbb;
+  --red:#b3261e; --amber:#b06000; --green:#2f6b3a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans CJK SC","Microsoft YaHei","PingFang SC",sans-serif;
+     line-height:1.65;font-size:18px;padding:0 0 40px}
+.app{max-width:920px;margin:0 auto;padding:0 18px}
+header{background:var(--navy);color:#fff;padding:22px 24px 20px;border-radius:0 0 18px 18px;margin:0 -18px 20px}
+header h1{font-size:30px;letter-spacing:1px;margin-bottom:4px}
+header p{font-size:17px;color:#d7e4ee}
+.offline{display:inline-block;margin-top:10px;background:#2d5474;border:1px solid #5f87a8;color:#eaf3fa;
+         border-radius:99px;padding:3px 12px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px;
+      box-shadow:0 2px 10px rgba(40,30,10,.06)}
+.card h2{font-size:21px;margin-bottom:10px;color:var(--navy)}
+.card h3{font-size:18px;margin-bottom:8px}
+.recent .big{font-size:24px;font-weight:700;line-height:1.5;word-break:break-all}
+.recent .advice{font-size:21px;font-weight:700;margin-top:8px}
+.recent .empty{font-size:19px;color:var(--muted)}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+button{font-family:inherit;font-size:18px;cursor:pointer;border-radius:12px;border:2px solid transparent;
+       padding:13px 16px;transition:.15s}
+button:focus-visible{outline:3px solid #2b6cb0;outline-offset:2px}
+.btn-main{background:var(--orange);color:#fff;font-weight:700}
+.btn-main:hover{background:#b96e1f}
+.btn-alt{background:#fff;color:var(--navy);border-color:var(--navy)}
+.btn-alt:hover{background:#eaf0f5}
+.btn-sm{font-size:15px;padding:7px 13px;border-radius:9px}
+.btn-gray{background:#ece6d8;color:var(--ink);border-color:var(--line)}
+label{display:block;font-size:17px;font-weight:600;margin:12px 0 5px}
+input,textarea{width:100%;font-family:inherit;font-size:18px;padding:11px 12px;border:2px solid var(--line);
+               border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:96px;resize:vertical}
+.hint{font-size:15px;color:var(--muted);margin-top:5px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.verdict{margin-top:16px;padding:16px 18px;border-radius:12px;color:#fff;font-size:25px;font-weight:700;line-height:1.45}
+.verdict.red{background:var(--red)} .verdict.amber{background:var(--amber)} .verdict.green{background:var(--green)}
+.verdict small{display:block;font-size:17px;font-weight:400;margin-top:4px}
+.hits{margin-top:14px;display:grid;gap:8px}
+.hit{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;font-size:17px}
+.hit.on{border-color:var(--red);background:#fff0ee;color:var(--red);font-weight:700}
+.hit.off{color:var(--muted)}
+.hidden{display:none!important}
+.list{display:grid;gap:10px}
+.item{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff}
+.item .meta{font-size:14px;color:var(--muted)}
+.item .txt{font-size:17px;word-break:break-all;margin:4px 0}
+.item .v{font-weight:700}
+.item .v.red{color:var(--red)} .item .v.amber{color:var(--amber)} .item .v.green{color:var(--green)}
+.item .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.rule-row{display:flex;align-items:center;gap:10px;margin:8px 0}
+.rule-row span{font-weight:700;white-space:nowrap}
+footer{font-size:14px;color:var(--muted);text-align:center;margin-top:22px;line-height:1.8}
+@media (max-width:620px){.actions{grid-template-columns:1fr}header h1{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>安心通 · 老人防骗速查</h1>
+  <p>不判断真假，只给三条看得懂的对照线索</p>
+  <span class="offline">本页不联网 · 断网双击也能用 · 记录只存在本机</span>
+</header>
+
+<section class="card recent" aria-live="polite">
+  <h2>当前提醒</h2>
+  <div id="recentBox"><div class="empty">还没有记录。先登记一条可疑来电或短信吧。</div></div>
+</section>
+
+<div class="actions">
+  <button class="btn-main" id="btnRegister">① 登记一条</button>
+  <button class="btn-alt" id="btnList">② 记录本 / 修改</button>
+  <button class="btn-alt" id="btnRules">③ 三条特征</button>
+</div>
+
+<!-- F1 + F3：登记与对照 -->
+<section class="card" id="panelRegister">
+  <h2 id="formTitle">登记一条可疑来电或短信</h2>
+  <div class="hint" id="formHint">号码和短信原文至少填一项。字大，填错可以后面改。</div>
+  <label for="fPhone">对方号码（记不全就留空）</label>
+  <input id="fPhone" type="tel" inputmode="tel" placeholder="例如：138****1234">
+
+  <label for="fText">对方说了什么 / 短信原文</label>
+  <textarea id="fText" placeholder="把听到或看到的话照着写下来，不用写全"></textarea>
+
+  <label for="fTime">登记时间</label>
+  <input id="fTime" type="text" placeholder="例如：2026-11-25 09:30">
+
+  <div class="btns">
+    <button class="btn-main" id="btnCheck">对照三条特征</button>
+    <button class="btn-gray hidden" id="btnCancelEdit">取消修改</button>
+  </div>
+
+  <div id="resultBox" class="hidden">
+    <div class="hits" id="hitsBox"></div>
+    <div id="verdictBox"></div>
+    <div class="btns">
+      <button class="btn-main" id="btnSave">保存这条记录</button>
+      <button class="btn-gray" id="btnClear">清空重填</button>
+    </div>
+  </div>
+</section>
+
+<!-- F2：记录本与修改 -->
+<section class="card hidden" id="panelList">
+  <h2>记录本</h2>
+  <div class="hint">点“修改原文”可以在原来那一行上改，行数不会变；刷新后仍是改过的内容。</div>
+  <div class="list" id="listBox"></div>
+  <div class="btns"><button class="btn-gray" id="btnClearAll">清空全部记录</button></div>
+</section>
+
+<!-- F3：三条特征设定 -->
+<section class="card hidden" id="panelRules">
+  <h2>三条特征（首次设定一次，以后可改）</h2>
+  <div class="hint">每行写几个关键词，用“/”隔开。命中 2 条及以上提示“像骗局”，1 条“说不好”，0 条“未见典型特征”。</div>
+  <div class="rule-row"><span>①</span><input id="rule1" aria-label="第一条特征关键词"></div>
+  <div class="rule-row"><span>②</span><input id="rule2" aria-label="第二条特征关键词"></div>
+  <div class="rule-row"><span>③</span><input id="rule3" aria-label="第三条特征关键词"></div>
+  <div class="btns">
+    <button class="btn-main" id="btnSaveRules">保存特征</button>
+    <button class="btn-gray" id="btnResetRules">恢复默认</button>
+  </div>
+</section>
+
+<footer>
+  这是一份最小可行产品：只做登记、改错、对照三件事。<br>
+  它不接号码库、不联网、不替你报警。拿不准时挂断电话，拨打 96110 问一下。<br>
+  25 英语二班　高润琦　·　学号 20251207022003　·　2026.12.20
+</footer>
+</div>
+
+<script>
+/* ------- 本地存储：严格使用课 7 规格书中的键名与字段 ------- */
+var KEY_LOG = 'scam_log';       // [{id,time,content,verdict}]
+var KEY_RULES = 'scam_rules';   // {features:[string,string,string]}
+var DEFAULT_RULES = [
+  '要求屏幕共享/共享屏幕/下载会议软件/打开视频会议',
+  '让你别告诉家人/别告诉家人/保密/不要告诉你儿女/别跟家里说',
+  '要求转到“安全账户”/安全账户/转到安全账户/验资/资金清查/转到指定账户'
+];
+var memoryLog = null, memoryRules = null; // localStorage 不可用时的降级
+
+function read(key, fallback){
+  try{
+    var v = localStorage.getItem(key);
+    return v ? JSON.parse(v) : fallback;
+  }catch(e){ return key===KEY_LOG ? (memoryLog||[]) : (memoryRules||{features:DEFAULT_RULES.slice()}); }
+}
+function write(key, val){
+  if(key===KEY_LOG) memoryLog = val; else memoryRules = val;
+  try{ localStorage.setItem(key, JSON.stringify(val)); return true; }
+  catch(e){ return false; }
+}
+function getLog(){ return read(KEY_LOG, []); }
+function getRules(){ var r = read(KEY_RULES, null); return (r && r.features && r.features.length===3) ? r : {features:DEFAULT_RULES.slice()}; }
+
+/* ------- 页面切换 ------- */
+function show(which){
+  ['Register','List','Rules'].forEach(function(n){
+    document.getElementById('panel'+n).classList.toggle('hidden', n!==which);
+  });
+}
+document.getElementById('btnRegister').onclick = function(){ show('Register'); };
+document.getElementById('btnList').onclick = function(){ show('List'); renderList(); };
+document.getElementById('btnRules').onclick = function(){ show('Rules'); loadRules(); };
+
+/* ------- 首屏最近一条 ------- */
+function verdictClass(v){
+  if(v.indexOf('像骗局')===0) return 'red';
+  if(v.indexOf('说不好')===0) return 'amber';
+  return 'green';
+}
+function adviceOf(v){
+  if(v.indexOf('像骗局')===0) return '建议：先挂断，拨打 96110 核实。';
+  if(v.indexOf('说不好')===0) return '建议：先别转钱、别点链接，问家里一个人。';
+  return '建议：仍要小心，别把验证码告诉任何人。';
+}
+function renderRecent(){
+  var log = getLog(), box = document.getElementById('recentBox');
+  if(!log.length){ box.innerHTML = '<div class="empty">还没有记录。先登记一条可疑来电或短信吧。</div>'; return; }
+  var last = log[log.length-1], c = verdictClass(last.verdict);
+  box.innerHTML = '<div class="big">最近一条：' + escapeHtml(last.content) + '</div>' +
+    '<div class="advice" style="color:var(--'+c+')">' + escapeHtml(last.verdict) + '</div>' +
+    '<div style="margin-top:4px">' + adviceOf(last.verdict) + '</div>';
+}
+
+/* ------- F3：三条特征对照 ------- */
+function splitKeys(line){ return line.split(/[\/、,，;；]+/).map(function(s){return s.trim();}).filter(Boolean); }
+function check(text){
+  var rules = getRules(), hits = [];
+  rules.features.forEach(function(line){
+    var keys = splitKeys(line), matched = keys.filter(function(k){ return text.indexOf(k)>=0; });
+    hits.push({line:line, on:matched.length>0, matched:matched});
+  });
+  var n = hits.filter(function(h){return h.on;}).length;
+  var verdict = n>=2 ? '像骗局，建议挂断并拨 96110' : (n===1 ? '说不好，先问家人' : '未见典型特征');
+  return {hits:hits, count:n, verdict:verdict};
+}
+document.getElementById('btnCheck').onclick = function(){
+  var phone = document.getElementById('fPhone').value.trim();
+  var text = document.getElementById('fText').value.trim();
+  var time = document.getElementById('fTime').value;
+  if(!phone && !text){ alert('号码和短信原文至少填一项'); return; }
+  var content = (phone ? phone : '（未记号码）') + (text ? '｜' + text : '');
+  var r = check(content);
+  pending = {content:content, time:time || nowLocal(), verdict:r.verdict};
+  var h = '';
+  r.hits.forEach(function(x,i){
+    h += '<div class="hit '+(x.on?'on':'off')+'">'+(x.on?'✔ 命中：':'✘ 未命中：')+escapeHtml(x.line)+
+         (x.on && x.matched.length ? '（' + escapeHtml(x.matched.join('、')) + '）' : '')+'</div>';
+  });
+  document.getElementById('hitsBox').innerHTML = h;
+  var firstLines = r.hits.filter(function(x){return x.on;}).map(function(x){ return splitKeys(x.line)[0]; });
+  var featureLine = firstLines.length ? '<small>对方' + escapeHtml(firstLines.join('、')) + '</small>' : '';
+  document.getElementById('verdictBox').innerHTML = '<div class="verdict '+verdictClass(r.verdict)+'">'+
+      escapeHtml(r.verdict)+featureLine+'<small>'+adviceOf(r.verdict)+'</small></div>';
+  document.getElementById('resultBox').classList.remove('hidden');
+  document.getElementById('btnSave').textContent = editingId ? '保存修改' : '保存这条记录';
+};
+
+/* ------- F1 / F2：保存与按 id 覆盖 ------- */
+var pending = null, editingId = null;
+function nowLocal(){
+  var d = new Date(), p = function(n){ return String(n).padStart(2,'0'); };
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+document.getElementById('btnSave').onclick = function(){
+  if(!pending) return;
+  var log = getLog();
+  if(editingId){
+    log = log.map(function(x){ return x.id===editingId ? {id:editingId,time:pending.time,content:pending.content,verdict:pending.verdict} : x; });
+  }else{
+    log.push({id:Date.now()+'-'+Math.random().toString(36).slice(2,7), time:pending.time,
+              content:pending.content, verdict:pending.verdict});
+  }
+  write(KEY_LOG, log);
+  resetForm(); renderRecent(); renderList();
+  show('List');
+};
+document.getElementById('btnClear').onclick = function(){ resetForm(); };
+document.getElementById('btnCancelEdit').onclick = function(){ resetForm(); };
+function resetForm(){
+  pending = null; editingId = null;
+  document.getElementById('fPhone').value = '';
+  document.getElementById('fText').value = '';
+  document.getElementById('fTime').value = nowLocal();
+  document.getElementById('resultBox').classList.add('hidden');
+  document.getElementById('hitsBox').innerHTML = '';
+  document.getElementById('verdictBox').innerHTML = '';
+  document.getElementById('formTitle').textContent = '登记一条可疑来电或短信';
+  document.getElementById('btnCancelEdit').classList.add('hidden');
+  document.getElementById('btnSave').textContent = '保存这条记录';
+}
+function editRecord(id){
+  var item = getLog().filter(function(x){return x.id===id;})[0];
+  if(!item) return;
+  editingId = id;
+  document.getElementById('fPhone').value = '';
+  document.getElementById('fText').value = item.content;
+  document.getElementById('fTime').value = item.time;
+  document.getElementById('formTitle').textContent = '修改这条记录（行数不变）';
+  document.getElementById('btnCancelEdit').classList.remove('hidden');
+  document.getElementById('resultBox').classList.add('hidden');
+  show('Register');
+  document.getElementById('fText').focus();
+}
+function renderList(){
+  var log = getLog(), box = document.getElementById('listBox');
+  if(!log.length){ box.innerHTML = '<div class="hint">还没有记录。</div>'; return; }
+  var h = '';
+  log.forEach(function(x){
+    var c = verdictClass(x.verdict);
+    h += '<div class="item"><div class="meta">'+escapeHtml(x.time.replace('T',' '))+'</div>'+
+         '<div class="txt">'+escapeHtml(x.content)+'</div>'+
+         '<div class="v '+c+'">'+escapeHtml(x.verdict)+'</div>'+
+         '<div class="row"><button class="btn-alt btn-sm" data-id="'+escapeHtml(x.id)+'">修改原文</button></div></div>';
+  });
+  box.innerHTML = h;
+  Array.prototype.forEach.call(box.querySelectorAll('button[data-id]'), function(b){
+    b.onclick = function(){ editRecord(b.getAttribute('data-id')); };
+  });
+}
+document.getElementById('btnClearAll').onclick = function(){
+  if(confirm('确定清空全部记录吗？此操作不能撤销。')){ write(KEY_LOG, []); renderList(); renderRecent(); }
+};
+
+/* ------- 特征设定 ------- */
+function loadRules(){
+  var f = getRules().features;
+  for(var i=1;i<=3;i++) document.getElementById('rule'+i).value = f[i-1];
+}
+document.getElementById('btnSaveRules').onclick = function(){
+  var f = [1,2,3].map(function(i){ return document.getElementById('rule'+i).value.trim(); });
+  if(f.some(function(x){return !x;})){ alert('三条特征都要填'); return; }
+  write(KEY_RULES, {features:f});
+  alert('已保存。对照时会按新的三条特征计数。');
+};
+document.getElementById('btnResetRules').onclick = function(){
+  write(KEY_RULES, {features:DEFAULT_RULES.slice()}); loadRules();
+};
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+
+/* ------- 启动 ------- */
+document.getElementById('fTime').value = nowLocal();
+renderRecent(); renderList(); loadRules();
+</script>
+</body>
+</html>
